@@ -27,4 +27,19 @@ class Researcher extends Authenticatable
     protected $casts = [
         'otp_expires_at' => 'datetime',
     ];
+
+    public function patientNotes()
+    {
+        return $this->hasMany(PatientNote::class);
+    }
+
+    public function patientVisits()
+    {
+        return $this->hasMany(PatientVisit::class);
+    }
+
+    public function patientScans()
+    {
+        return $this->hasMany(PatientScan::class);
+    }
 }

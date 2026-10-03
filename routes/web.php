@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\StudyController;
 use App\Http\Controllers\Admin\StudyPatientController;
 use App\Http\Controllers\Admin\UploadController;
 use App\Http\Controllers\Admin\CsvController;
+use App\Http\Controllers\Admin\PatientRecordController;
 
 /* ══════════════════════════════════════
    AUTH
@@ -53,6 +54,15 @@ Route::post('/forgot-password/new-password', [PasswordResetController::class, 'u
 ══════════════════════════════════════ */
 Route::middleware('researcher')->group(function () {
     Route::get('/', [HomeController::class, 'index'])->name('home');
+
+    // Patient record routes for researchers
+    Route::get('/patients/{id}',                       [PatientController::class, 'show'])->name('researcher.patients.show');
+    Route::post('/patients/{id}/notes',                [PatientRecordController::class, 'storeNote'])->name('researcher.patients.notes.store');
+    Route::delete('/patients/{id}/notes/{nid}',        [PatientRecordController::class, 'destroyNote'])->name('researcher.patients.notes.destroy');
+    Route::post('/patients/{id}/visits',               [PatientRecordController::class, 'storeVisit'])->name('researcher.patients.visits.store');
+    Route::delete('/patients/{id}/visits/{vid}',       [PatientRecordController::class, 'destroyVisit'])->name('researcher.patients.visits.destroy');
+    Route::post('/patients/{id}/scans',                [PatientRecordController::class, 'storeScan'])->name('researcher.patients.scans.store');
+    Route::delete('/patients/{id}/scans/{sid}',        [PatientRecordController::class, 'destroyScan'])->name('researcher.patients.scans.destroy');
 });
 
 /* ══════════════════════════════════════
@@ -101,10 +111,20 @@ Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
     Route::delete('/study-patients/{id}',    [StudyPatientController::class, 'destroy'])->name('study-patients.destroy');
 
     // Uploads
-    Route::get('/uploads',         [UploadController::class, 'index'])->name('uploads.index');
-    Route::post('/uploads',        [UploadController::class, 'import'])->name('uploads.import');
-    Route::delete('/uploads/{id}', [UploadController::class, 'destroy'])->name('uploads.destroy');
+    Route::get('/uploads',           [UploadController::class, 'index'])->name('uploads.index');
+    Route::get('/uploads/template',  [UploadController::class, 'downloadTemplate'])->name('uploads.template');
+    Route::post('/uploads',          [UploadController::class, 'import'])->name('uploads.import');
+    Route::delete('/uploads/{id}',   [UploadController::class, 'destroy'])->name('uploads.destroy');
 
     // CSV / AI Dashboard
-    Route::get('/csv', [CsvController::class, 'index'])->name('csv.index');
+    Route::get('/csv',                                    [CsvController::class, 'index'])->name('csv.index');
+    Route::post('/csv/notify/{id}',                       [CsvController::class, 'sendNotification'])->name('csv.notify');
+
+    // Patient Records (notes, visits, scans)
+    Route::post('/patients/{id}/notes',          [PatientRecordController::class, 'storeNote'])->name('patients.notes.store');
+    Route::delete('/patients/{id}/notes/{nid}',  [PatientRecordController::class, 'destroyNote'])->name('patients.notes.destroy');
+    Route::post('/patients/{id}/visits',         [PatientRecordController::class, 'storeVisit'])->name('patients.visits.store');
+    Route::delete('/patients/{id}/visits/{vid}', [PatientRecordController::class, 'destroyVisit'])->name('patients.visits.destroy');
+    Route::post('/patients/{id}/scans',          [PatientRecordController::class, 'storeScan'])->name('patients.scans.store');
+    Route::delete('/patients/{id}/scans/{sid}',  [PatientRecordController::class, 'destroyScan'])->name('patients.scans.destroy');
 });
