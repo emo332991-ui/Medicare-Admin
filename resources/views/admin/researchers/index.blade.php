@@ -2,7 +2,6 @@
 @section('content')
 @include('admin.partials.admin-style')
 <div class="container py-5"><div class="main-box">
-  @if(session('message'))<div class="alert alert-success text-center auto-hide mb-4">{{ session('message') }}</div>@endif
   <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
     <h2 class="page-title"><i class="fa-solid fa-user"></i> Researchers Management</h2>
     <a href="{{ route('admin.researchers.create') }}" class="btn btn-teal px-4 py-2"><i class="fa-solid fa-plus me-2"></i>Add Researcher</a>
@@ -24,13 +23,14 @@
   </div>
   <div class="table-box">
     <table class="table table-dark align-middle text-center">
-      <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Role</th><th>Actions</th></tr></thead>
+      <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Actions</th></tr></thead>
       <tbody>
         @forelse($researchers as $r)
         <tr>
           <td>{{ $r->id }}</td>
           <td>{{ $r->name }}</td>
           <td>{{ $r->email }}</td>
+          <td style="font-size:13px;color:#94a3b8;">{{ $r->phone ?: '—' }}</td>
           <td>
             <span style="background:{{ $r->role==='admin'?'rgba(239,68,68,.15)':'rgba(20,184,166,.15)' }};color:{{ $r->role==='admin'?'#f87171':'#2dd4bf' }};padding:3px 12px;border-radius:20px;font-size:12px;font-weight:700;">
               {{ $r->role }}
@@ -46,7 +46,7 @@
           </td>
         </tr>
         @empty
-        <tr><td colspan="5" class="text-center py-4" style="color:#94a3b8">No researchers found.</td></tr>
+        <tr><td colspan="6" class="text-center py-4" style="color:#94a3b8">No researchers found.</td></tr>
         @endforelse
       </tbody>
     </table>

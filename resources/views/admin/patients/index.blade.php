@@ -1,9 +1,15 @@
 @extends('layouts.admin')
 @section('content')
 @include('admin.partials.admin-style')
+<style>
+.badge-risk { padding:4px 12px; border-radius:20px; color:#fff; font-weight:700; font-size:11px; white-space:nowrap; }
+.c-low      { background:#10b981; }
+.c-medium   { background:#f59e0b; }
+.c-high     { background:#3b82f6; }
+.c-critical { background:#ef4444; }
+</style>
 <div class="container py-5">
   <div class="main-box">
-    @if(session('message'))<div class="alert alert-success text-center auto-hide mb-4">{{ session('message') }}</div>@endif
     <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
       <h2 class="page-title"><i class="fa-solid fa-user-injured"></i> Patients Management</h2>
       <a href="{{ route('admin.patients.create') }}" class="btn btn-teal px-4 py-2"><i class="fa-solid fa-plus me-2"></i>Add Patient</a>
@@ -25,9 +31,23 @@
     </div>
     <div class="table-box">
       <table class="table table-dark align-middle text-center">
-        <thead><tr><th>#</th><th>Name</th><th>Age</th><th>Gender</th><th>Disease</th><th>Actions</th></tr></thead>
+        <thead><tr><th>#</th><th>Name</th><th>Age</th><th>Gender</th><th>Disease</th><th>Risk</th><th>Actions</th></tr></thead>
         <tbody>
           @forelse($patients as $p)
+          @php
+            $riskClass = match($p->risk_level ?? 'Low') {
+              'Medium'   => 'c-medium',
+              'High'     => 'c-high',
+              'Critical' => 'c-critical',
+              default    => 'c-low',
+            };
+            $riskIcon = match($p->risk_level ?? 'Low') {
+              'Critical' => '⚠️',
+              'High'     => '🔴',
+              'Medium'   => '🟡',
+              default    => '🟢',
+            };
+          @endphp
           <tr>
             <td>{{ $p->id }}</td>
             <td>{{ $p->name }}</td>
@@ -38,6 +58,7 @@
               </span>
             </td>
             <td>{{ $p->disease_type }}</td>
+            <td><span class="badge-risk {{ $riskClass }}">{{ $riskIcon }} {{ $p->risk_level ?? 'Low' }}</span></td>
             <td>
               <a href="{{ route('admin.patients.show', $p->id) }}" class="btn btn-success btn-sm" title="View"><i class="fas fa-eye"></i></a>
               <a href="{{ route('admin.patients.edit', $p->id) }}" class="btn btn-primary btn-sm" title="Edit"><i class="fas fa-edit"></i></a>
@@ -48,7 +69,7 @@
             </td>
           </tr>
           @empty
-          <tr><td colspan="6" class="text-center py-4" style="color:#94a3b8">No patients found.</td></tr>
+          <tr><td colspan="7" class="text-center py-4" style="color:#94a3b8">No patients found.</td></tr>
           @endforelse
         </tbody>
       </table>
