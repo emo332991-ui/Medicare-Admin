@@ -12,34 +12,49 @@ use Illuminate\Support\Facades\Mail;
 class CsvController extends Controller
 {
     /**
-     * Calculate risk level based on blood pressure, sugar level, and BMI.
+     * Calculate risk level based on blood pressure string, sugar level, and BMI.
+     * Accepts BP as "systolic/diastolic" string (e.g. "140/90") or a plain numeric string.
      */
-    public function predict(float $bp, float $sugar, float $bmi): string
+    public function predict(string $bp, float $sugar, float $bmi): string
     {
         return $this->score($bp, $sugar, $bmi)[0];
     }
 
     /**
      * Returns [string $level, int $numericScore].
+     * BP bands (systolic/diastolic), sugar, and BMI each contribute 0/15/30/45/60 pts.
+     * Thresholds: ≤40 → Low, 41-80 → Medium, 81-120 → High, >120 → Critical.
      */
-    private function score(float $bp, float $sugar, float $bmi): array
+    private function score(string $bp, float $sugar, float $bmi): array
     {
-        $s = 0;
+        // Parse BP: '120/80' format or plain numeric
+        $bpScore = 0;
+        if (str_contains($bp, '/')) {
+            [$sys, $dia] = explode('/', $bp);
+            $sys = (float) $sys;
+            $dia = (float) $dia;
+        } else {
+            $sys = (float) $bp;
+            $dia = 0;
+        }
+        if ($sys > 180 || $dia > 110)     $bpScore = 60;
+        elseif ($sys > 160 || $dia > 100) $bpScore = 45;
+        elseif ($sys > 140 || $dia > 90)  $bpScore = 30;
+        elseif ($sys > 120 || $dia > 80)  $bpScore = 15;
 
-        if ($bp < 120)       $s += 10;
-        elseif ($bp < 140)   $s += 25;
-        elseif ($bp < 160)   $s += 40;
-        else                 $s += 60;
+        $sugarScore = 0;
+        if ($sugar > 300)      $sugarScore = 60;
+        elseif ($sugar > 200)  $sugarScore = 45;
+        elseif ($sugar > 140)  $sugarScore = 30;
+        elseif ($sugar > 100)  $sugarScore = 15;
 
-        if ($sugar < 100)    $s += 10;
-        elseif ($sugar < 150)$s += 25;
-        elseif ($sugar < 200)$s += 40;
-        else                 $s += 60;
+        $bmiScore = 0;
+        if ($bmi > 40)      $bmiScore = 60;
+        elseif ($bmi > 35)  $bmiScore = 45;
+        elseif ($bmi > 30)  $bmiScore = 30;
+        elseif ($bmi > 25)  $bmiScore = 15;
 
-        if ($bmi < 25)       $s += 10;
-        elseif ($bmi < 30)   $s += 25;
-        elseif ($bmi < 35)   $s += 40;
-        else                 $s += 60;
+        $s = $bpScore + $sugarScore + $bmiScore;
 
         if ($s > 120) return ['Critical', $s];
         if ($s > 80)  return ['High',     $s];
@@ -63,7 +78,7 @@ class CsvController extends Controller
 
         $rows = $rows->map(function ($r) use (&$low, &$medium, &$high, &$critical) {
             [$level, $numScore] = $this->score(
-                (float) $r->blood_pressure,
+                (string) $r->blood_pressure,
                 (float) $r->sugar_level,
                 (float) $r->bmi
             );
@@ -115,7 +130,7 @@ class CsvController extends Controller
         }
 
         $riskLevel = $this->predict(
-            (float) $patient->blood_pressure,
+            (string) $patient->blood_pressure,
             (float) $patient->sugar_level,
             (float) $patient->bmi
         );

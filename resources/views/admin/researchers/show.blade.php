@@ -17,9 +17,9 @@
              alt="{{ $researcher->name }}"
              style="width:110px;height:110px;border-radius:50%;object-fit:cover;border:3px solid rgba(20,184,166,.5);box-shadow:0 4px 20px rgba(0,0,0,.3);">
       @else
-        <div style="width:110px;height:110px;border-radius:50%;background:linear-gradient(135deg,#14b8a6,#0f766e);display:inline-flex;align-items:center;justify-content:center;font-size:40px;font-weight:800;color:#fff;border:3px solid rgba(20,184,166,.5);box-shadow:0 4px 20px rgba(0,0,0,.3);">
-          {{ strtoupper(substr($researcher->name, 0, 1)) }}
-        </div>
+        <img src="{{ asset('images/default-avatar.svg') }}"
+             alt="Default Avatar"
+             style="width:110px;height:110px;border-radius:50%;object-fit:cover;border:3px solid rgba(20,184,166,.5);box-shadow:0 4px 20px rgba(0,0,0,.3);">
       @endif
       <div class="mt-2" style="font-size:18px;font-weight:700;color:var(--text-main);">{{ $researcher->name }}</div>
       <div style="font-size:13px;color:#94a3b8;">{{ $researcher->email }}</div>

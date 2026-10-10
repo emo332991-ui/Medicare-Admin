@@ -83,6 +83,7 @@
 }
 
 /* ── Notify Modal ── */
+.notify-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.55);
                   backdrop-filter:blur(5px); z-index:99999; align-items:center; justify-content:center; }
 .notify-overlay.active { display:flex; }
 .notify-modal { background:#1e293b; border:1px solid rgba(255,255,255,.12); border-radius:24px;
