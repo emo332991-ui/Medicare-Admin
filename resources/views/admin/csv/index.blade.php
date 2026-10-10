@@ -270,9 +270,17 @@ textarea.notify-textarea { height:130px; resize:none; }
   {{-- Top Critical Patients Alert --}}
   @if($criticalRows->isNotEmpty())
   <div style="background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.3);border-radius:16px;padding:20px;margin-bottom:20px;">
-    <div style="font-size:15px;font-weight:800;color:#ef4444;margin-bottom:14px;">
-      ⚠️ Critical Patients — Immediate Attention Required
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+      <div style="font-size:15px;font-weight:800;color:#ef4444;">
+        ⚠️ Critical Patients — Immediate Attention Required
+      </div>
+      @if($filtersActive)
+      <span style="background:rgba(239,68,68,.15);color:#fca5a5;border:1px solid rgba(239,68,68,.3);border-radius:50px;padding:3px 12px;font-size:11px;font-weight:700;">
+        Showing all critical patients regardless of active filters
+      </span>
+      @endif
     </div>
+    <div style="margin-bottom:14px;"></div>
     <div class="table-responsive">
       <table class="table table-dark align-middle text-center mb-0" style="background:transparent;">
         <thead>
