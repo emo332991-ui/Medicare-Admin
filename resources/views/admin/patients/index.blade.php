@@ -31,7 +31,7 @@
     </div>
     <div class="table-box">
       <table class="table table-dark align-middle text-center">
-        <thead><tr><th>#</th><th>Name</th><th>Age</th><th>Gender</th><th>Disease</th><th>Risk</th><th>Actions</th></tr></thead>
+        <thead><tr><th>#</th><th>Photo</th><th>Name</th><th>Age</th><th>Gender</th><th>Disease</th><th>Risk</th><th>Actions</th></tr></thead>
         <tbody>
           @forelse($patients as $p)
           @php
@@ -50,6 +50,13 @@
           @endphp
           <tr>
             <td>{{ $p->id }}</td>
+            <td>
+              <img src="{{ $p->profile_picture
+                             ? asset('images/patients/' . $p->profile_picture)
+                             : asset('images/patients/default.jpg') }}"
+                   alt="{{ $p->name }}"
+                   style="width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid rgba(20,184,166,.4);">
+            </td>
             <td>{{ $p->name }}</td>
             <td>{{ $p->age }}</td>
             <td>
@@ -69,7 +76,7 @@
             </td>
           </tr>
           @empty
-          <tr><td colspan="7" class="text-center py-4" style="color:#94a3b8">No patients found.</td></tr>
+          <tr><td colspan="8" class="text-center py-4" style="color:#94a3b8">No patients found.</td></tr>
           @endforelse
         </tbody>
       </table>

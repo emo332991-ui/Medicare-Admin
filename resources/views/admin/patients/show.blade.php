@@ -1,6 +1,7 @@
 @extends('layouts.admin')
 @section('content')
 @include('admin.partials.admin-style')
+@include('admin.partials.show-style')
 
 <style>
 /* ── Tab bar ─────────────────────────────────────── */
@@ -46,21 +47,22 @@
 <div class="container py-5">
   <div class="main-box">
 
-    {{-- Flash messages --}}
-    @if(session('message'))
-      <div class="alert alert-success auto-hide mb-4"><i class="fa-solid fa-circle-check me-2"></i>{{ session('message') }}</div>
-    @endif
-    @if(session('error'))
-      <div class="alert alert-danger auto-hide mb-4"><i class="fa-solid fa-circle-exclamation me-2"></i>{{ session('error') }}</div>
-    @endif
+    {{-- Flash messages handled by Global Toast in layouts/admin.blade.php --}}
 
     {{-- ── Patient Header ────────────────────────────────── --}}
     <div class="patient-header d-flex justify-content-between align-items-start flex-wrap gap-3">
-      <div>
-        <h2 class="mb-2" style="font-size:28px;font-weight:800;color:#fff;">
-          <i class="fa-solid fa-user-injured me-2" style="color:#14b8a6;"></i>{{ $patient->name }}
-        </h2>
-        <div class="d-flex flex-wrap gap-2 align-items-center mt-2">
+      <div class="d-flex align-items-center gap-4 flex-wrap">
+        {{-- Profile picture --}}
+        <img src="{{ $patient->profile_picture
+                       ? asset('images/patients/' . $patient->profile_picture)
+                       : asset('images/patients/default.jpg') }}"
+             alt="{{ $patient->name }}"
+             style="width:90px;height:90px;border-radius:50%;object-fit:cover;border:3px solid rgba(20,184,166,.5);flex-shrink:0;">
+        <div>
+          <h2 class="mb-2" style="font-size:28px;font-weight:800;color:#fff;">
+            <i class="fa-solid fa-user-injured me-2" style="color:#14b8a6;"></i>{{ $patient->name }}
+          </h2>
+          <div class="d-flex flex-wrap gap-2 align-items-center mt-2">
           <span class="badge rounded-pill" style="background:rgba(255,255,255,.12);color:#e2e8f0;font-size:13px;">
             <i class="fa-solid fa-cake-candles me-1"></i>{{ $patient->age }} yrs
           </span>
@@ -78,13 +80,13 @@
             <i class="fa-solid fa-calendar-check me-1" style="color:#14b8a6;"></i>
             Last Visit:
             @if($patient->last_visit_at)
-              {{ $patient->last_visit_at->format('d M Y') }}
+              {{ $patient->last_visit_at?->format('d M Y') ?? 'Never' }}
             @else
               <span class="field-null">Never</span>
             @endif
           </span>
-        </div>
-      </div>
+        </div>{{-- /name+badges --}}
+      </div>{{-- /photo+info --}}
       <div class="d-flex gap-2 flex-wrap">
         <a href="{{ route('admin.patients.edit', $patient->id) }}" class="btn btn-primary px-4 py-2">
           <i class="fas fa-edit me-2"></i>Edit Patient
@@ -163,7 +165,7 @@
                   </div>
                   <div class="col-6">
                     <div class="field-label">Registered</div>
-                    <div class="field-value" style="font-size:13px;">{{ $patient->created_at->format('d M Y') }}</div>
+                    <div class="field-value" style="font-size:13px;">{{ $patient->created_at?->format('d M Y') ?? '—' }}</div>
                   </div>
                 </div>
               </div>
@@ -223,8 +225,8 @@
               <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
                 <div class="d-flex align-items-center gap-3 flex-wrap">
                   <div style="background:#0f766e;border-radius:10px;padding:10px 16px;text-align:center;min-width:70px;">
-                    <div style="font-size:20px;font-weight:800;color:#fff;line-height:1;">{{ $visit->visited_at->format('d') }}</div>
-                    <div style="font-size:11px;color:#99f6e4;text-transform:uppercase;">{{ $visit->visited_at->format('M Y') }}</div>
+                    <div style="font-size:20px;font-weight:800;color:#fff;line-height:1;">{{ $visit->visited_at?->format('d') ?? '—' }}</div>
+                    <div style="font-size:11px;color:#99f6e4;text-transform:uppercase;">{{ $visit->visited_at?->format('M Y') ?? '' }}</div>
                   </div>
                   <div>
                     @if($visit->chief_complaint)
@@ -237,7 +239,7 @@
                     @endif
                     @if($visit->next_visit)
                       <div style="color:#fbbf24;font-size:12px;margin-top:4px;">
-                        <i class="fa-solid fa-calendar-plus me-1"></i>Next visit: {{ $visit->next_visit->format('d M Y') }}
+                        <i class="fa-solid fa-calendar-plus me-1"></i>Next visit: {{ $visit->next_visit?->format('d M Y') ?? '—' }}
                       </div>
                     @endif
                   </div>
@@ -248,7 +250,7 @@
                       <i class="fa-solid fa-user-doctor me-1"></i>
                       {{ $visit->researcher ? $visit->researcher->name : 'Admin' }}
                     </div>
-                    <div style="color:#475569;font-size:11px;">{{ $visit->created_at->format('d M Y') }}</div>
+                    <div style="color:#475569;font-size:11px;">{{ $visit->created_at?->format('d M Y') ?? '—' }}</div>
                   </div>
                   <form method="POST" action="{{ route('admin.patients.visits.destroy', [$patient->id, $visit->id]) }}"
                         onsubmit="return confirm('Delete this visit record?')">
@@ -338,7 +340,7 @@
                       <i class="fa-solid fa-user-doctor me-1"></i>
                       {{ $note->researcher ? $note->researcher->name : 'Admin' }}
                     </div>
-                    <div style="color:#475569;font-size:11px;">{{ $note->created_at->format('d M Y') }}</div>
+                    <div style="color:#475569;font-size:11px;">{{ $note->created_at?->format('d M Y') ?? '—' }}</div>
                   </div>
                   <form method="POST" action="{{ route('admin.patients.notes.destroy', [$patient->id, $note->id]) }}"
                         onsubmit="return confirm('Delete this note?')">
@@ -440,7 +442,7 @@
                       @endif
                       <div style="color:#475569;font-size:11px;margin-top:6px;">
                         <i class="fa-solid fa-user-doctor me-1"></i>{{ $scan->researcher ? $scan->researcher->name : 'Admin' }}
-                        &nbsp;·&nbsp; {{ $scan->created_at->format('d M Y') }}
+                        &nbsp;·&nbsp; {{ $scan->created_at?->format('d M Y') ?? '—' }}
                       </div>
                       <a href="{{ $url }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary mt-2 py-1 px-3" style="font-size:12px;">
                         <i class="fa-solid fa-download me-1"></i>Download

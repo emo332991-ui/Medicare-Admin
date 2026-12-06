@@ -6,31 +6,17 @@ use App\Models\OtpCode;
 use App\Models\Researcher;
 use App\Mail\OtpMail;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Cookie;
 
 class AuthController extends Controller
 {
     /* ─────────────── SHOW LOGIN ─────────────── */
     public function showLogin(Request $request)
     {
-        // Remember Me: restore session from cookie
-        if (!session('user_login') && !session('admin_login')) {
-            $token = $request->cookie('remember_token');
-            if ($token) {
-                $user = Researcher::where('remember_token', $token)->first();
-                if ($user) {
-                    $request->session()->regenerate();
-                    if ($user->role === 'admin') {
-                        session(['admin_login' => $user->email]);
-                        return redirect()->route('admin.dashboard');
-                    } else {
-                        session(['user_login' => $user->email]);
-                        return redirect()->route('home');
-                    }
-                }
-            }
+        if (Auth::check()) {
+            return redirect()->route('home');
         }
 
         return view('auth.login');
@@ -44,47 +30,33 @@ class AuthController extends Controller
         $remember = $request->boolean('remember');
 
         if ($email === '' && $pass === '') {
-            return back()->withInput()->with('error', 'Please fill in all fields.');
+            return back()->withInput()->with('error', 'Please fill in your email and password.');
         }
         if ($email === '') {
-            return back()->withInput()->with('error', 'Please enter your Email.');
+            return back()->withInput()->with('error', 'Email address is required.');
         }
         if ($pass === '') {
-            return back()->withInput()->with('error', 'Please enter your Password.');
+            return back()->withInput()->with('error', 'Password is required.');
         }
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            return back()->withInput()->with('error', 'Enter a valid email address.');
+            return back()->withInput()->with('error', 'Please enter a valid email address.');
         }
-        if (strlen($pass) < 8) {
-            return back()->withInput()->with('error', 'Password must be at least 8 characters.');
-        }
-
-        $user = Researcher::where('email', $email)->first();
-
-        if (!$user) {
-            return back()->withInput()->with('error', 'No account found with that email.');
+        if (strlen($pass) < 6) {
+            return back()->withInput()->with('error', 'Password must be at least 6 characters.');
         }
 
-        $valid = Hash::check($pass, $user->password);
-
-        if (!$valid) {
-            return back()->withInput()->with('error', 'Incorrect password.');
+        // Auth::attempt handles password check + session + remember me cookie
+        if (!Auth::attempt(['email' => $email, 'password' => $pass], $remember)) {
+            $user = Researcher::where('email', $email)->first();
+            if (!$user) {
+                return back()->withInput()->with('error', 'No account found with that email address.');
+            }
+            return back()->withInput()->with('error', 'Incorrect password. Please try again.');
         }
 
-        // Generate OTP for login
-        $otp = str_pad(random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-        $user->otp            = $otp;
-        $user->otp_expires_at = now()->addMinutes(10);
-        $user->save();
+        $request->session()->regenerate();
 
-        session([
-            'otp_user_id' => $user->id,
-            'otp_remember' => $remember,
-        ]);
-
-        Mail::to($user->email)->send(new OtpMail($otp, 'login', $user->name));
-
-        return redirect()->route('otp.verify');
+        return redirect()->route('home');
     }
 
     /* ─────────────── SHOW REGISTER ─────────────── */
@@ -102,34 +74,60 @@ class AuthController extends Controller
         $cpass = trim($request->input('cpass', ''));
 
         if (empty($name) || empty($email) || empty($pass) || empty($cpass)) {
-            return back()->withInput()->with('error', 'Please fill in all fields.');
-        }
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            return back()->withInput()->with('error', 'Enter a valid email address.');
+            return back()->withInput()->with('error', 'Please fill in all required fields.');
         }
         if (strlen($name) < 2) {
             return back()->withInput()->with('error', 'Name must be at least 2 characters.');
         }
-        if (strlen($pass) < 8) {
-            return back()->withInput()->with('error', 'Password must be at least 8 characters.');
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return back()->withInput()->with('error', 'Please enter a valid email address.');
+        }
+        if (strlen($pass) < 6) {
+            return back()->withInput()->with('error', 'Password must be at least 6 characters.');
         }
         if ($pass !== $cpass) {
-            return back()->withInput()->with('error', 'Passwords do not match.');
+            return back()->withInput()->with('error', 'Passwords do not match. Please try again.');
         }
         if (Researcher::where('email', $email)->exists()) {
-            return back()->withInput()->with('error', 'Email is already registered.');
+            return back()->withInput()->with('error', 'This email is already registered. Please log in.');
         }
 
-        // Store pending registration data in session (user not created yet)
+        // Optional fields
+        $phone   = trim($request->input('phone', ''));
+        $address = trim($request->input('address', ''));
+
+        if ($phone !== '' && strlen($phone) > 20) {
+            return back()->withInput()->with('error', 'Phone number must not exceed 20 characters.');
+        }
+        if ($address !== '' && strlen($address) > 255) {
+            return back()->withInput()->with('error', 'Address must not exceed 255 characters.');
+        }
+
+        // Handle optional profile picture — store temporarily until OTP is verified
+        $tempPicturePath = null;
+        if ($request->hasFile('profile_picture') && $request->file('profile_picture')->isValid()) {
+            $file    = $request->file('profile_picture');
+            $allowed = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
+            if (!in_array(strtolower($file->getClientOriginalExtension()), $allowed)) {
+                return back()->withInput()->with('error', 'Profile picture must be a JPG, PNG, GIF, or WEBP image.');
+            }
+            if ($file->getSize() > 2 * 1024 * 1024) {
+                return back()->withInput()->with('error', 'Profile picture must not exceed 2MB.');
+            }
+            $tempPicturePath = $file->store('temp', 'public');
+        }
+
         session([
             'pending_register' => [
-                'name'     => $name,
-                'email'    => $email,
-                'password' => $pass, // plain — will be hashed on confirm
+                'name'         => $name,
+                'email'        => $email,
+                'password'     => $pass,
+                'phone'        => $phone ?: null,
+                'address'      => $address ?: null,
+                'temp_picture' => $tempPicturePath,
             ],
         ]);
 
-        // Generate OTP and send email
         $otp = OtpCode::generate($email, 'register');
         Mail::to($email)->send(new OtpMail($otp->code, 'register', $name));
 
@@ -140,8 +138,10 @@ class AuthController extends Controller
     /* ─────────────── LOGOUT ─────────────── */
     public function logout(Request $request)
     {
-        $request->session()->flush();
-        $cookie = Cookie::forget('remember_token');
-        return redirect()->route('login')->withCookie($cookie);
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login');
     }
 }

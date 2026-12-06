@@ -10,6 +10,7 @@ class Patient extends Model
 
     protected $fillable = [
         'name',
+        'profile_picture',
         'email',
         'age',
         'gender',

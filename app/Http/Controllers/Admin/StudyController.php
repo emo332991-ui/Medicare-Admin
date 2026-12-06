@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Researcher;
 use App\Models\Study;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class StudyController extends Controller
 {
@@ -41,7 +42,7 @@ class StudyController extends Controller
             return back()->withInput()->with('error', 'Title must be at least 3 characters.');
         }
 
-        $researcher = Researcher::where('email', session('admin_login'))->first();
+        $researcher = Auth::user();
 
         Study::create([
             'title'         => $title,
@@ -67,19 +68,18 @@ class StudyController extends Controller
 
     public function update(Request $request, $id)
     {
-        $study       = Study::findOrFail($id);
-        $title       = trim($request->input('title', ''));
-        $description = trim($request->input('description', ''));
-        $created_by  = trim($request->input('created_by', ''));
+        $study = Study::findOrFail($id);
 
-        if ($title===''||$description===''||$created_by==='') {
-            return back()->withInput()->with('error', 'Please fill all fields.');
-        }
+        // Use existing DB value as fallback when field is empty (partial update)
+        $title       = trim($request->input('title', ''))       ?: $study->title;
+        $description = trim($request->input('description', '')) ?: $study->description;
+        $created_by  = trim($request->input('created_by', ''))  ?: $study->created_by;
+
         if (strlen($title) < 3) {
             return back()->withInput()->with('error', 'Title must be at least 3 characters.');
         }
 
-        $researcher = Researcher::where('email', session('admin_login'))->first();
+        $researcher = Auth::user();
 
         $study->update([
             'title'         => $title,

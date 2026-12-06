@@ -36,6 +36,10 @@
   .input-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#94a3b8;font-size:15px;pointer-events:none;}
   .toggle-pwd{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:#94a3b8;cursor:pointer;font-size:14px;padding:4px;transition:.2s;}
   .toggle-pwd:hover{color:#a855f7;}
+  input[type="password"]::-ms-reveal,
+  input[type="password"]::-ms-clear,
+  input[type="password"]::-webkit-contacts-auto-fill-button,
+  input[type="password"]::-webkit-credentials-auto-fill-button{ display:none!important; }
   .strength-bar{height:4px;border-radius:4px;background:rgba(255,255,255,.1);margin-top:6px;overflow:hidden;}
   .strength-fill{height:100%;width:0%;border-radius:4px;transition:.3s;}
   .strength-label{font-size:11px;color:#94a3b8;margin-top:4px;}
@@ -123,7 +127,7 @@
         <div class="form-group">
           <i class="fas fa-lock input-icon"></i>
           <input type="password" name="password" id="passInput"
-                 placeholder="New password (min 8 chars)"
+                 placeholder="New password (min 6 chars)"
                  class="form-control" autocomplete="new-password"
                  oninput="checkStrength(this.value)" required>
           <button type="button" class="toggle-pwd" onclick="togglePass('passInput',this)">
@@ -159,7 +163,13 @@
 </div>
 
 <script>
-setTimeout(()=>{ document.querySelectorAll('.auto-hide').forEach(el=>el.style.display='none'); },4000);
+setTimeout(()=>{
+  document.querySelectorAll('.auto-hide').forEach(el=>{
+    el.style.transition='opacity .35s ease';
+    el.style.opacity='0';
+    setTimeout(()=>{ if(el.parentNode) el.remove(); }, 400);
+  });
+},4000);
 
 @if($step === 'otp')
 const digits = document.querySelectorAll('.otp-digit');
@@ -242,8 +252,8 @@ document.getElementById('resetForm').addEventListener('submit', function(e) {
 
   if (!pass.value.trim()) {
     pass.classList.add('is-invalid'); passErr.textContent = 'Password is required.'; valid = false;
-  } else if (pass.value.trim().length < 8) {
-    pass.classList.add('is-invalid'); passErr.textContent = 'Minimum 8 characters.'; valid = false;
+  } else if (pass.value.trim().length < 6) {
+    pass.classList.add('is-invalid'); passErr.textContent = 'Minimum 6 characters.'; valid = false;
   }
   if (!cpass.value.trim()) {
     cpass.classList.add('is-invalid'); cpassErr.textContent = 'Please confirm your password.'; valid = false;

@@ -106,7 +106,7 @@
             <i class="fa-solid fa-hospital-user me-1"></i>{{ $enrollCount }} enrolled
           </span>
           <span style="font-size:12px;color:#64748b;">
-            <i class="fa-regular fa-calendar me-1"></i>{{ $study->created_at->format('d M Y') }}
+            <i class="fa-regular fa-calendar me-1"></i>{{ $study->created_at?->format('d M Y') ?? '—' }}
           </span>
         </div>
       </div>
@@ -161,7 +161,7 @@
       @php
         $enrolledPatients = \App\Models\StudyPatient::with('patient')
           ->where('study_id', $study->id)
-          ->latest()
+          ->orderBy('id', 'desc')
           ->get();
         $pColors = ['#2563eb','#059669','#7c3aed','#dc2626','#0891b2','#d97706'];
       @endphp
@@ -253,11 +253,11 @@
         <div class="show-info-grid">
           <div class="show-info-item full">
             <div class="info-label"><i class="fas fa-calendar-plus"></i> Created</div>
-            <div class="info-value">{{ $study->created_at->format('d M Y, h:i A') }}</div>
+            <div class="info-value">{{ $study->created_at?->format('d M Y, h:i A') ?? '—' }}</div>
           </div>
           <div class="show-info-item full">
             <div class="info-label"><i class="fas fa-calendar-check"></i> Last Updated</div>
-            <div class="info-value">{{ $study->updated_at->format('d M Y, h:i A') }}</div>
+            <div class="info-value">{{ $study->updated_at?->format('d M Y, h:i A') ?? '—' }}</div>
           </div>
         </div>
       </div>

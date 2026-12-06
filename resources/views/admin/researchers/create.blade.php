@@ -1,17 +1,31 @@
 @extends('layouts.admin')
 @section('content')
 @include('admin.partials.admin-style')
-<div class="container py-5"><div class="main-box">
-  @if(session('error'))<div class="alert alert-danger text-center mb-4">{{ session('error') }}</div>@endif
-  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
-    <h2 class="page-title"><i class="fa-solid fa-user"></i> Add Researcher</h2>
-    <a href="{{ route('admin.researchers.index') }}" class="btn btn-secondary px-4 py-2"><i class="fas fa-arrow-left me-2"></i>Back</a>
-  </div>
-  <div class="table-box p-4">
-    <form method="POST" action="{{ route('admin.researchers.store') }}">
+@include('admin.partials.form-style')
+
+<div class="container py-5">
+  <div class="main-box">
+
+    <div class="form-page-header">
+      <div class="form-page-title">
+        <div class="form-page-icon" style="background:linear-gradient(135deg,#059669,#047857);">
+          <i class="fa-solid fa-user-plus"></i>
+        </div>
+        <div>
+          <h2>Add New Researcher</h2>
+          <p>Create a new staff account</p>
+        </div>
+      </div>
+      <a href="{{ route('admin.researchers.index') }}" class="btn-back">
+        <i class="fa-solid fa-arrow-left"></i> Back to List
+      </a>
+    </div>
+
+    <form method="POST" action="{{ route('admin.researchers.store') }}" enctype="multipart/form-data">
       @csrf
       @include('admin.researchers._form', ['researcher' => null])
     </form>
+
   </div>
-</div></div>
+</div>
 @endsection

@@ -62,13 +62,12 @@ class StudyPatientController extends Controller
 
     public function update(Request $request, $id)
     {
-        $record     = StudyPatient::findOrFail($id);
-        $patient_id = trim($request->input('patient_id', ''));
-        $study_id   = trim($request->input('study_id', ''));
+        $record = StudyPatient::findOrFail($id);
 
-        if ($patient_id===''||$study_id==='') {
-            return back()->withInput()->with('error', 'Please fill all fields.');
-        }
+        // Use existing DB value as fallback (partial update)
+        $patient_id = trim($request->input('patient_id', '')) ?: $record->patient_id;
+        $study_id   = trim($request->input('study_id', ''))   ?: $record->study_id;
+
         if (!is_numeric($patient_id) || !is_numeric($study_id)) {
             return back()->withInput()->with('error', 'Patient ID and Study ID must be numeric.');
         }

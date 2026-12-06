@@ -9,19 +9,19 @@ use App\Models\PatientVisit;
 use App\Models\PatientScan;
 use App\Models\Researcher;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 
 class PatientRecordController extends Controller
 {
     private function getCurrentResearcher(): ?Researcher
     {
-        $email = session('admin_login') ?? session('user_login');
-        return $email ? Researcher::where('email', $email)->first() : null;
+        return Auth::user();
     }
 
     private function redirectToShow($patientId): \Illuminate\Http\RedirectResponse
     {
-        if (session('admin_login')) {
+        if (Auth::check() && Auth::user()->role === 'admin') {
             return redirect()->route('admin.patients.show', $patientId);
         }
         return redirect()->route('researcher.patients.show', $patientId);

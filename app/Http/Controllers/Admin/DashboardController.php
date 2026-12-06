@@ -8,6 +8,7 @@ use App\Models\Researcher;
 use App\Models\Study;
 use App\Models\StudyPatient;
 use App\Models\Upload;
+use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
@@ -19,8 +20,24 @@ class DashboardController extends Controller
         $studyPatientCount = StudyPatient::count();
         $uploadCount       = Upload::count();
 
+        // Disease types distribution
+        $diseaseData = Patient::select('disease_type', DB::raw('count(*) as total'))
+            ->groupBy('disease_type')
+            ->orderByDesc('total')
+            ->limit(8)
+            ->pluck('total', 'disease_type')
+            ->toArray();
+
+        // Gender distribution
+        $genderData = Patient::select('gender', DB::raw('count(*) as total'))
+            ->groupBy('gender')
+            ->pluck('total', 'gender')
+            ->toArray();
+
         return view('admin.dashboard', compact(
-            'patientCount', 'researchCount', 'studyCount', 'studyPatientCount', 'uploadCount'
+            'patientCount', 'researchCount', 'studyCount',
+            'studyPatientCount', 'uploadCount',
+            'diseaseData', 'genderData'
         ));
     }
 }

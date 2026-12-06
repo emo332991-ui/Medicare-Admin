@@ -30,11 +30,64 @@
   .back-link{display:block;text-align:center;margin-top:14px;color:#64748b;font-size:13px;text-decoration:none;}
   .back-link:hover{color:#94a3b8;}
   .timer{color:#f59e0b;font-size:13px;margin-top:6px;}
-  .alert{border-radius:12px;font-size:14px;}
   @keyframes fadeIn{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
   @keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
   @media(max-width:480px){.otp-digit{width:44px;height:56px;font-size:22px;}.otp-inputs{gap:8px;}.otp-card{padding:32px 20px;}}
+
+  /* ── mc-toast ── */
+  .mc-toast{position:fixed;top:20px;right:20px;z-index:99999;display:flex;align-items:center;gap:0;border-radius:14px;min-width:300px;max-width:400px;background:#fff;box-shadow:0 12px 40px rgba(0,0,0,.18);overflow:hidden;transform:translateX(calc(100% + 24px));transition:transform .4s cubic-bezier(.34,1.56,.64,1);pointer-events:none;}
+  .mc-toast.show{transform:translateX(0);pointer-events:auto;}
+  .mc-toast.hide{transform:translateX(calc(100% + 24px));transition:transform .3s ease-in;}
+  .mc-toast-stripe{width:5px;align-self:stretch;flex-shrink:0;}
+  .t-error   .mc-toast-stripe{background:#ef4444;}
+  .t-success .mc-toast-stripe{background:#22c55e;}
+  .t-info    .mc-toast-stripe{background:#3b82f6;}
+  .mc-toast-inner{display:flex;align-items:center;gap:12px;padding:14px 14px 14px 12px;flex:1;}
+  .mc-toast-icon{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+  .t-error   .mc-toast-icon{background:#fee2e2;color:#dc2626;}
+  .t-success .mc-toast-icon{background:#dcfce7;color:#16a34a;}
+  .t-info    .mc-toast-icon{background:#dbeafe;color:#2563eb;}
+  .mc-toast-body{flex:1;}
+  .mc-toast-title{font-size:14px;font-weight:700;margin-bottom:2px;}
+  .t-error   .mc-toast-title{color:#dc2626;}
+  .t-success .mc-toast-title{color:#16a34a;}
+  .t-info    .mc-toast-title{color:#2563eb;}
+  .mc-toast-msg{font-size:13.5px;color:#374151;line-height:1.4;}
+  .mc-toast-x{background:none;border:none;color:#9ca3af;font-size:16px;cursor:pointer;padding:6px 10px 6px 0;transition:color .15s;align-self:center;flex-shrink:0;}
+  .mc-toast-x:hover{color:#111;}
+  .mc-toast-progress{position:absolute;bottom:0;left:0;height:3px;width:100%;}
+  .t-error   .mc-toast-progress{background:#fecaca;}
+  .t-success .mc-toast-progress{background:#bbf7d0;}
+  .t-info    .mc-toast-progress{background:#bfdbfe;}
+  .mc-toast-progress-bar{height:100%;background:inherit;animation:progBar var(--dur,5s) linear forwards;}
+  .t-error   .mc-toast-progress-bar{background:#ef4444;}
+  .t-success .mc-toast-progress-bar{background:#22c55e;}
+  .t-info    .mc-toast-progress-bar{background:#3b82f6;}
+  @keyframes progBar{from{width:100%}to{width:0%}}
+  @media(max-width:500px){.mc-toast{min-width:260px;max-width:calc(100vw - 30px);top:12px;right:12px;}}
 </style>
+
+{{-- Server flash toast --}}
+@php
+  $errMsg=session('error'); $sucMsg=session('success');
+  if($errMsg)     { $tType='error';   $tTitle='Verification Failed'; $tMsg=$errMsg; $tIcon='fa-circle-xmark'; }
+  elseif($sucMsg) { $tType='success'; $tTitle='Code Sent';           $tMsg=$sucMsg; $tIcon='fa-circle-check'; }
+  else            { $tType=null; }
+@endphp
+@if($tType)
+<div class="mc-toast t-{{ $tType }}" id="mcToast" role="alert">
+  <div class="mc-toast-stripe"></div>
+  <div class="mc-toast-inner">
+    <div class="mc-toast-icon"><i class="fas {{ $tIcon }}"></i></div>
+    <div class="mc-toast-body">
+      <div class="mc-toast-title">{{ $tTitle }}</div>
+      <div class="mc-toast-msg">{{ $tMsg }}</div>
+    </div>
+  </div>
+  <button class="mc-toast-x" onclick="closeToast()" aria-label="Close"><i class="fas fa-xmark"></i></button>
+  <div class="mc-toast-progress"><div class="mc-toast-progress-bar" style="--dur:5s"></div></div>
+</div>
+@endif
 
 <div class="otp-wrapper">
   <div class="otp-card">
@@ -43,15 +96,8 @@
     <p class="auth-subtitle">
       We sent a 6-digit code to your email address.<br>
       Enter it below to complete your registration.<br>
-      <span style="color:#22c55e;font-weight:600;">The code expires in 10 minutes.</span>
+      <span style="color:#3b82f6;font-weight:600;">The code expires in 10 minutes.</span>
     </p>
-
-    @if(session('error'))
-      <div class="alert alert-danger text-center auto-hide">{{ session('error') }}</div>
-    @endif
-    @if(session('success'))
-      <div class="alert alert-success text-center auto-hide">{{ session('success') }}</div>
-    @endif
 
     <form method="POST" action="{{ route('register.otp.verify') }}" id="otpForm">
       @csrf
@@ -83,51 +129,76 @@
 </div>
 
 <script>
-setTimeout(()=>{ document.querySelectorAll('.auto-hide').forEach(el=>el.style.display='none'); },3500);
+(function(){
+  var t=document.getElementById('mcToast');
+  if(!t)return;
+  requestAnimationFrame(function(){requestAnimationFrame(function(){t.classList.add('show');});});
+  var timer=setTimeout(closeToast,5000);
+  window.closeToast=function(){clearTimeout(timer);t.classList.remove('show');t.classList.add('hide');setTimeout(function(){if(t.parentNode)t.parentNode.removeChild(t);},350);};
+})();
 
-const digits = document.querySelectorAll('.otp-digit');
-digits.forEach((input, idx) => {
-  input.addEventListener('input', function() {
-    this.value = this.value.replace(/[^0-9]/g, '').slice(-1);
-    if (this.value && idx < digits.length - 1) digits[idx + 1].focus();
-    this.classList.toggle('filled', !!this.value);
+function showToast(type,title,msg){
+  var old=document.getElementById('mcToast');if(old)old.remove();
+  var icons={error:'fa-circle-xmark',success:'fa-circle-check',info:'fa-circle-info'};
+  var html='<div class="mc-toast t-'+type+'" id="mcToast" role="alert">'+
+    '<div class="mc-toast-stripe"></div>'+
+    '<div class="mc-toast-inner">'+
+      '<div class="mc-toast-icon"><i class="fas '+icons[type]+'"></i></div>'+
+      '<div class="mc-toast-body">'+
+        '<div class="mc-toast-title">'+title+'</div>'+
+        '<div class="mc-toast-msg">'+msg+'</div>'+
+      '</div>'+
+    '</div>'+
+    '<button class="mc-toast-x" onclick="closeToast()" aria-label="Close"><i class="fas fa-xmark"></i></button>'+
+    '<div class="mc-toast-progress"><div class="mc-toast-progress-bar" style="--dur:5s"></div></div>'+
+  '</div>';
+  document.body.insertAdjacentHTML('afterbegin',html);
+  var t=document.getElementById('mcToast');
+  requestAnimationFrame(function(){requestAnimationFrame(function(){t.classList.add('show');});});
+  var timer=setTimeout(closeToast,5000);
+  window.closeToast=function(){clearTimeout(timer);var el=document.getElementById('mcToast');if(!el)return;el.classList.remove('show');el.classList.add('hide');setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);},350);};
+}
+
+const digits=document.querySelectorAll('.otp-digit');
+digits.forEach((input,idx)=>{
+  input.addEventListener('input',function(){
+    this.value=this.value.replace(/[^0-9]/g,'').slice(-1);
+    if(this.value&&idx<digits.length-1)digits[idx+1].focus();
+    this.classList.toggle('filled',!!this.value);
     this.classList.remove('is-invalid');
   });
-  input.addEventListener('keydown', function(e) {
-    if (e.key === 'Backspace' && !this.value && idx > 0) digits[idx - 1].focus();
+  input.addEventListener('keydown',function(e){
+    if(e.key==='Backspace'&&!this.value&&idx>0)digits[idx-1].focus();
   });
-  input.addEventListener('paste', function(e) {
+  input.addEventListener('paste',function(e){
     e.preventDefault();
-    const text = (e.clipboardData || window.clipboardData).getData('text').replace(/[^0-9]/g, '');
-    text.split('').slice(0, 6).forEach((ch, i) => {
-      if (digits[i]) { digits[i].value = ch; digits[i].classList.add('filled'); }
+    const text=(e.clipboardData||window.clipboardData).getData('text').replace(/[^0-9]/g,'');
+    text.split('').slice(0,6).forEach((ch,i)=>{
+      if(digits[i]){digits[i].value=ch;digits[i].classList.add('filled');}
     });
-    const next = text.length;
-    if (next < digits.length) digits[next].focus();
+    const next=text.length;if(next<digits.length)digits[next].focus();
   });
 });
+if(digits[0])digits[0].focus();
 
-if (digits[0]) digits[0].focus();
-
-document.getElementById('otpForm').addEventListener('submit', function(e) {
-  const code = Array.from(digits).map(d => d.value).join('');
-  if (code.length !== 6 || !/^\d{6}$/.test(code)) {
+document.getElementById('otpForm').addEventListener('submit',function(e){
+  const code=Array.from(digits).map(d=>d.value).join('');
+  digits.forEach(d=>d.classList.remove('is-invalid'));
+  if(code.length!==6||!/^\d{6}$/.test(code)){
     e.preventDefault();
-    digits.forEach(d => { if (!d.value) d.classList.add('is-invalid'); });
+    digits.forEach(d=>{if(!d.value)d.classList.add('is-invalid');});
+    showToast('error','Incomplete Code','Please fill all 6 digits before submitting.');
   }
 });
 
-let seconds = 600;
-const timerEl = document.getElementById('timerDisplay');
-const tick = () => {
-  const m = Math.floor(seconds / 60).toString().padStart(2, '0');
-  const s = (seconds % 60).toString().padStart(2, '0');
-  timerEl.textContent = `Code expires in ${m}:${s}`;
-  if (seconds > 0) { seconds--; setTimeout(tick, 1000); }
-  else {
-    timerEl.textContent = 'Code has expired. Please resend.';
-    timerEl.style.color = '#f87171';
-  }
+let seconds=600;
+const timerEl=document.getElementById('timerDisplay');
+const tick=()=>{
+  const m=Math.floor(seconds/60).toString().padStart(2,'0');
+  const s=(seconds%60).toString().padStart(2,'0');
+  timerEl.textContent=`Code expires in ${m}:${s}`;
+  if(seconds>0){seconds--;setTimeout(tick,1000);}
+  else{timerEl.textContent='Code has expired. Please resend.';timerEl.style.color='#f87171';showToast('error','Code Expired','Your code has expired. Please request a new one.');}
 };
 tick();
 </script>

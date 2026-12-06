@@ -7,6 +7,7 @@ use App\Mail\PatientNotificationMail;
 use App\Models\Patient;
 use App\Services\RiskScorer;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
@@ -114,7 +115,7 @@ class CsvController extends Controller
             (float) $patient->bmi
         );
 
-        $senderName = session('admin_login', 'MediCare Team');
+        $senderName = Auth::user() ? Auth::user()->name : 'MediCare Team';
 
         Mail::to($patient->email)->send(
             new PatientNotificationMail($patient, $riskLevel, $message, $senderName)

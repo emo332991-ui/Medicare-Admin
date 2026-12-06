@@ -1,17 +1,31 @@
 @extends('layouts.admin')
 @section('content')
 @include('admin.partials.admin-style')
-<div class="container py-5"><div class="main-box">
-  @if(session('error'))<div class="alert alert-danger text-center mb-4">{{ session('error') }}</div>@endif
-  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
-    <h2 class="page-title"><i class="fa-solid fa-flask"></i> Edit Study</h2>
-    <a href="{{ route('admin.studies.index') }}" class="btn btn-secondary px-4 py-2"><i class="fas fa-arrow-left me-2"></i>Back</a>
-  </div>
-  <div class="table-box p-4">
+@include('admin.partials.form-style')
+
+<div class="container py-5">
+  <div class="main-box">
+
+    <div class="form-page-header">
+      <div class="form-page-title">
+        <div class="form-page-icon" style="background:linear-gradient(135deg,#7c3aed,#5b21b6);">
+          <i class="fa-solid fa-flask-vial"></i>
+        </div>
+        <div>
+          <h2>Edit Study</h2>
+          <p>Update details for <strong style="color:#14b8a6;">{{ Str::limit($study->title, 40) }}</strong></p>
+        </div>
+      </div>
+      <a href="{{ route('admin.studies.index') }}" class="btn-back">
+        <i class="fa-solid fa-arrow-left"></i> Back to List
+      </a>
+    </div>
+
     <form method="POST" action="{{ route('admin.studies.update', $study->id) }}">
       @csrf @method('PUT')
       @include('admin.studies._form', ['study' => $study])
     </form>
+
   </div>
-</div></div>
+</div>
 @endsection

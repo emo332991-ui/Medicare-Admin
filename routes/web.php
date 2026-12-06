@@ -2,7 +2,6 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
-use App\Http\Controllers\OtpController;
 use App\Http\Controllers\RegisterOtpController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\HomeController;
@@ -16,6 +15,16 @@ use App\Http\Controllers\Admin\CsvController;
 use App\Http\Controllers\Admin\PatientRecordController;
 
 /* ══════════════════════════════════════
+   ROOT — redirect to login
+══════════════════════════════════════ */
+Route::get('/', function () {
+    if (auth()->check()) {
+        return redirect()->route('home');
+    }
+    return redirect()->route('login');
+});
+
+/* ══════════════════════════════════════
    AUTH
 ══════════════════════════════════════ */
 Route::get('/login',    [AuthController::class, 'showLogin'])->name('login');
@@ -23,13 +32,6 @@ Route::post('/login',   [AuthController::class, 'login'])->middleware('throttle:
 Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
 Route::post('/register',[AuthController::class, 'register'])->middleware('throttle:5,1');
 Route::post('/logout',  [AuthController::class, 'logout'])->name('logout');
-
-/* ══════════════════════════════════════
-   OTP (Login)
-══════════════════════════════════════ */
-Route::get('/otp/verify',  [OtpController::class, 'show'])->name('otp.verify');
-Route::post('/otp/verify', [OtpController::class, 'verify'])->name('otp.verify.post')->middleware('throttle:10,1');
-Route::post('/otp/resend', [OtpController::class, 'resend'])->name('otp.resend')->middleware('throttle:3,10');
 
 /* ══════════════════════════════════════
    REGISTER OTP (Email verification)
@@ -53,7 +55,10 @@ Route::post('/forgot-password/new-password', [PasswordResetController::class, 'u
    RESEARCHER (public authenticated)
 ══════════════════════════════════════ */
 Route::middleware('researcher')->group(function () {
-    Route::get('/', [HomeController::class, 'index'])->name('home');
+    Route::get('/home', [HomeController::class, 'index'])->name('home');
+
+    // Add patient from home page
+    Route::post('/patients/quick-add', [App\Http\Controllers\PatientQuickAddController::class, 'store'])->name('patients.quick-add');
 
     // Patient record routes for researchers
     Route::get('/patients/{id}',                       [PatientController::class, 'show'])->name('researcher.patients.show');

@@ -104,7 +104,7 @@
           </span>
           @if($record->created_at)
           <span style="font-size:12px;color:#64748b;">
-            <i class="fa-regular fa-calendar me-1"></i>{{ $record->created_at->format('d M Y') }}
+            <i class="fa-regular fa-calendar me-1"></i>{{ $record->created_at?->format('d M Y') ?? '—' }}
           </span>
           @endif
         </div>

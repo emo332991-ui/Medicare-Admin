@@ -77,13 +77,13 @@ class PasswordResetController extends Controller
         $code   = implode('', array_map('trim', (array) $digits));
 
         if (strlen($code) !== 6 || !ctype_digit($code)) {
-            return back()->with('error', 'Please enter the complete 6-digit code.');
+            return back()->with('error', 'Please enter the complete 6-digit verification code.');
         }
 
         $otpRecord = OtpCode::verify($email, $code, 'password_reset');
 
         if (!$otpRecord) {
-            return back()->with('error', 'The code is invalid or has expired. Please try again.');
+            return back()->with('error', 'Invalid or expired code. Please request a new one.');
         }
 
         $otpRecord->markUsed();
@@ -144,11 +144,11 @@ class PasswordResetController extends Controller
         if (empty($pass)) {
             return back()->with('error', 'Please enter a new password.');
         }
-        if (strlen($pass) < 8) {
-            return back()->with('error', 'Password must be at least 8 characters.');
+        if (strlen($pass) < 6) {
+            return back()->with('error', 'Password must be at least 6 characters.');
         }
         if ($pass !== $cpass) {
-            return back()->with('error', 'Passwords do not match.');
+            return back()->with('error', 'Passwords do not match. Please try again.');
         }
 
         $email = session('password_reset_email');

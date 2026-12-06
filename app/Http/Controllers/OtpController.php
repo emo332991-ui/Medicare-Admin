@@ -38,15 +38,15 @@ class OtpController extends Controller
         $user = Researcher::find($userId);
         if (!$user) {
             session()->forget(['otp_user_id', 'otp_remember']);
-            return redirect()->route('login')->with('error', 'Session expired. Please login again.');
+            return redirect()->route('login')->with('error', 'Session expired. Please log in again.');
         }
 
         if (now()->isAfter($user->otp_expires_at)) {
-            return back()->with('error', 'OTP has expired. Please request a new one.');
+            return back()->with('error', 'The code has expired. Please request a new one.');
         }
 
         if ($user->otp !== $code) {
-            return back()->with('error', 'Invalid OTP code. Please try again.');
+            return back()->with('error', 'Invalid code. Please check and try again.');
         }
 
         // Clear OTP
@@ -105,6 +105,6 @@ class OtpController extends Controller
 
         Mail::to($user->email)->send(new OtpMail($otp, 'login', $user->name));
 
-        return back()->with('success', 'A new OTP has been sent to your email.');
+        return back()->with('success', 'A new code has been sent to your email.');
     }
 }

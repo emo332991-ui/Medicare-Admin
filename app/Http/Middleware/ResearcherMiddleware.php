@@ -4,15 +4,16 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class ResearcherMiddleware
 {
     public function handle(Request $request, Closure $next)
     {
-        if (!session('user_login') && !session('admin_login')) {
-            session(['message_login' => 'Login First']);
-            return redirect()->route('login');
+        if (!Auth::check()) {
+            return redirect()->route('login')->with('error', 'Please log in first.');
         }
+
         return $next($request);
     }
 }

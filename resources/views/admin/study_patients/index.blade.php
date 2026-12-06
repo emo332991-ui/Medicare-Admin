@@ -2,7 +2,6 @@
 @section('content')
 @include('admin.partials.admin-style')
 <div class="container py-5"><div class="main-box">
-  @if(session('message'))<div class="alert alert-success text-center auto-hide mb-4">{{ session('message') }}</div>@endif
   <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
     <h2 class="page-title"><i class="fa-solid fa-procedures"></i> Study Patients</h2>
     <a href="{{ route('admin.study-patients.create') }}" class="btn btn-teal px-4 py-2"><i class="fa-solid fa-plus me-2"></i>Add Record</a>

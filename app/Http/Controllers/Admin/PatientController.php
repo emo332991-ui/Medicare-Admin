@@ -119,16 +119,19 @@ class PatientController extends Controller
 
     public function update(Request $request, $id)
     {
-        $patient        = Patient::findOrFail($id);
-        $name           = trim($request->input('name', ''));
-        $email          = trim($request->input('email', ''));
-        $age            = trim($request->input('age', ''));
-        $gender         = trim($request->input('gender', ''));
-        $disease_type   = trim($request->input('disease_type', ''));
-        $blood_pressure = trim($request->input('blood_pressure', ''));
-        $sugar_level    = trim($request->input('sugar_level', ''));
-        $bmi            = trim($request->input('bmi', ''));
+        $patient = Patient::findOrFail($id);
 
+        // Use existing DB value as fallback when field is empty (partial update)
+        $name           = trim($request->input('name', ''))           ?: $patient->name;
+        $email          = trim($request->input('email', ''));
+        $age            = trim($request->input('age', ''))            ?: $patient->age;
+        $gender         = trim($request->input('gender', ''))         ?: $patient->gender;
+        $disease_type   = trim($request->input('disease_type', ''))   ?: $patient->disease_type;
+        $blood_pressure = trim($request->input('blood_pressure', '')) ?: $patient->blood_pressure;
+        $sugar_level    = trim($request->input('sugar_level', ''))    ?: $patient->sugar_level;
+        $bmi            = trim($request->input('bmi', ''))            ?: $patient->bmi;
+
+        // Validate only what was actually sent or resolved
         if ($name===''||$age===''||$gender===''||$disease_type===''||
             $blood_pressure===''||$sugar_level===''||$bmi==='') {
             return back()->withInput()->with('error', 'Please fill in all required fields.');
@@ -143,13 +146,15 @@ class PatientController extends Controller
             return back()->withInput()->with('error', 'Please enter a valid email address.');
         }
 
-        $phone           = trim($request->input('phone', '')) ?: null;
-        $address         = trim($request->input('address', '')) ?: null;
-        $medical_history = trim($request->input('medical_history', '')) ?: null;
-        $last_visit_at   = trim($request->input('last_visit_at', '')) ?: null;
+        // Optional fields — keep existing if empty
+        $phone           = trim($request->input('phone', ''))           ?: $patient->phone;
+        $address         = trim($request->input('address', ''))         ?: $patient->address;
+        $medical_history = trim($request->input('medical_history', '')) ?: $patient->medical_history;
+        $last_visit_raw  = trim($request->input('last_visit_at', ''));
+        $last_visit_at   = $last_visit_raw !== '' ? $last_visit_raw : ($patient->last_visit_at ? $patient->last_visit_at->format('Y-m-d') : null);
 
         // Handle profile picture upload
-        $profile_picture = $patient->profile_picture; // keep existing by default
+        $profile_picture = $patient->profile_picture;
         if ($request->hasFile('profile_picture') && $request->file('profile_picture')->isValid()) {
             $file    = $request->file('profile_picture');
             $allowed = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
@@ -159,7 +164,6 @@ class PatientController extends Controller
             if ($file->getSize() > 2 * 1024 * 1024) {
                 return back()->withInput()->with('error', 'Profile picture must not exceed 2 MB.');
             }
-            // Delete old picture if not the default
             if ($patient->profile_picture && file_exists(public_path('images/patients/' . $patient->profile_picture))) {
                 unlink(public_path('images/patients/' . $patient->profile_picture));
             }
@@ -171,7 +175,7 @@ class PatientController extends Controller
         $patient->update([
             'name'            => $name,
             'profile_picture' => $profile_picture,
-            'email'           => $email ?: null,
+            'email'           => $email ?: $patient->email,
             'age'             => $age,
             'gender'          => $gender,
             'disease_type'    => $disease_type,
